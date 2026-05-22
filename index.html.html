@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India Options Suite · Live</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#07090f;--bg2:#0d1120;--bg3:#141929;--bg4:#1a2035;
+  --b:rgba(255,255,255,0.06);--b2:rgba(255,255,255,0.12);
+  --tx:#dde3f0;--mu:#4e5a78;--di:#252d45;
+  --gn:#0ea572;--gb:rgba(14,165,114,.09);--gd:rgba(14,165,114,.28);
+  --am:#f59e0b;--ab:rgba(245,158,11,.09);--ad:rgba(245,158,11,.28);
+  --rd:#f43f5e;--rb:rgba(244,63,94,.09);--rd2:rgba(244,63,94,.28);
+  --bl:#4f94f8;--bb:rgba(79,148,248,.09);--bd:rgba(79,148,248,.28);
+  --ac:#5f5cff;--ag:rgba(95,92,255,.18);
+  --fn:'Outfit',sans-serif;--mo:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--tx);font-family:var(--fn);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(rgba(95,92,255,.07) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;z-index:0;}
+.app{max-width:1400px;margin:0 auto;padding:0 1rem 3rem;position:relative;z-index:1;}
+
+/* STATUS */
+.sbar{display:flex;align-items:center;gap:8px;padding:.45rem .9rem;border-radius:7px;margin-bottom:.8rem;font-family:var(--mo);font-size:.6rem;border:1px solid var(--b);}
+.sbar.live{background:var(--gb);border-color:var(--gd);color:var(--gn);}
+.sbar.err{background:var(--rb);border-color:var(--rd2);color:var(--rd);}
+.sbar.loading{background:var(--ab);border-color:var(--ad);color:var(--am);}
+.pulse{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 2s infinite;flex-shrink:0;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:.9rem 0 .8rem;border-bottom:1px solid var(--b);margin-bottom:.8rem;flex-wrap:wrap;}
+.brand-name{font-size:1.1rem;font-weight:700;letter-spacing:-.02em;}
+.brand-name em{color:var(--ac);font-style:normal;}
+.brand-sub{font-family:var(--mo);font-size:.56rem;color:var(--mu);margin-top:2px;}
+.btn{font-family:var(--mo);font-size:.61rem;padding:5px 11px;border-radius:6px;cursor:pointer;border:1px solid var(--b2);background:transparent;color:var(--mu);transition:all .2s;}
+.btn:hover{border-color:var(--ac);color:var(--ac);}
+.btn.primary{background:var(--ac);color:#fff;border-color:var(--ac);}
+.topbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+
+/* TICKERS */
+.tickers{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.8rem;}
+.tick{background:var(--bg2);border:1px solid var(--b);border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;gap:1px;min-width:85px;transition:border-color .4s;}
+.tick.fresh{border-color:var(--gn);}
+.tl{font-family:var(--mo);font-size:.51rem;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;}
+.tv{font-size:.87rem;font-weight:600;}
+.tc{font-family:var(--mo);font-size:.57rem;}
+.up{color:var(--gn);}.dn{color:var(--rd);}.neu{color:var(--mu);}
+
+/* NEWS STRIP */
+.nstrip{background:var(--bg2);border:1px solid var(--b);border-radius:8px;padding:6px 12px;margin-bottom:.8rem;overflow:hidden;}
+.ns-inner{display:inline-flex;animation:scroll 65s linear infinite;white-space:nowrap;}
+.ns-inner:hover{animation-play-state:paused;}
+@keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ni{display:inline-flex;align-items:center;gap:6px;padding:0 22px;font-size:.67rem;color:var(--mu);}
+.nt{font-family:var(--mo);font-size:.52rem;padding:1px 5px;border-radius:3px;font-weight:500;flex-shrink:0;}
+.nt.bear{background:var(--rb);color:var(--rd);border:1px solid var(--rd2);}
+.nt.bull{background:var(--gb);color:var(--gn);border:1px solid var(--gd);}
+.nt.warn{background:var(--ab);color:var(--am);border:1px solid var(--ad);}
+.nt.neu{background:var(--bb);color:var(--bl);border:1px solid var(--bd);}
+.ni .tx{color:var(--tx);}
+
+/* TABS */
+.tabs{display:flex;gap:1px;border-bottom:1px solid var(--b);margin-bottom:.9rem;overflow-x:auto;}
+.tab{font-size:.76rem;font-weight:500;padding:7px 14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--mu);transition:all .2s;margin-bottom:-1px;white-space:nowrap;}
+.tab:hover{color:var(--tx);}
+.tab.on{color:var(--ac);border-bottom-color:var(--ac);}
+.panel{display:none;}.panel.on{display:block;}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--b);border-radius:12px;padding:.95rem 1.05rem;}
+.card.hl{border-color:var(--ac);box-shadow:0 0 14px var(--ag);}
+.ctitle{font-family:var(--mo);font-size:.53rem;font-weight:500;color:var(--mu);letter-spacing:.09em;text-transform:uppercase;padding-bottom:.6rem;border-bottom:1px solid var(--b);margin-bottom:.7rem;}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;}
+
+/* IDX CARDS */
+.idx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:.9rem;}
+.idx-card{background:var(--bg2);border:1px solid var(--b);border-radius:11px;padding:.85rem 1rem;cursor:pointer;transition:all .2s;}
+.idx-card:hover,.idx-card.sel{border-color:var(--ac);background:var(--bg3);}
+.idx-card.sel{box-shadow:0 0 12px var(--ag);}
+.idx-val{font-size:1.2rem;font-weight:700;letter-spacing:-.02em;margin:2px 0;}
+.idx-meta{font-family:var(--mo);font-size:.57rem;color:var(--mu);line-height:1.65;}
+
+/* ROWS */
+.drow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--b);font-size:.73rem;gap:8px;}
+.drow:last-child{border-bottom:none;}
+.dlb{color:var(--mu);}
+.dvl{font-family:var(--mo);font-size:.71rem;font-weight:500;}
+.lb{font-family:var(--mo);font-size:.49rem;padding:1px 4px;border-radius:2px;margin-left:3px;}
+.lb.live{background:var(--gb);color:var(--gn);border:1px solid var(--gd);}
+.lb.stale{background:var(--ab);color:var(--am);border:1px solid var(--ad);}
+
+/* BADGES */
+.badge{font-family:var(--mo);font-size:.54rem;font-weight:500;padding:2px 6px;border-radius:3px;}
+.bg{background:var(--gb);color:var(--gn);border:1px solid var(--gd);}
+.ba{background:var(--ab);color:var(--am);border:1px solid var(--ad);}
+.br{background:var(--rb);color:var(--rd);border:1px solid var(--rd2);}
+.bb{background:var(--bb);color:var(--bl);border:1px solid var(--bd);}
+
+/* REC */
+.rec-lbl{font-family:var(--mo);font-size:.53rem;color:var(--ac);letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px;}
+.rec-name{font-size:1.25rem;font-weight:700;letter-spacing:-.02em;margin-bottom:4px;}
+.rec-why{font-size:.72rem;color:var(--mu);line-height:1.6;margin-bottom:.75rem;}
+.dlabel{font-family:var(--mo);font-size:.52rem;color:var(--mu);letter-spacing:.07em;text-transform:uppercase;margin-bottom:3px;}
+.dbox{font-family:var(--mo);font-size:.66rem;color:var(--tx);line-height:1.85;background:var(--bg3);border:1px solid var(--b);border-radius:7px;padding:8px 11px;margin-bottom:.7rem;white-space:pre-wrap;}
+.sigs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:.75rem;}
+.sig{font-family:var(--mo);font-size:.55rem;font-weight:500;padding:2px 6px;border-radius:3px;}
+.sg{background:var(--gb);color:var(--gn);border:1px solid var(--gd);}
+.sr{background:var(--rb);color:var(--rd);border:1px solid var(--rd2);}
+.sa{background:var(--ab);color:var(--am);border:1px solid var(--ad);}
+.sb{background:var(--bb);color:var(--bl);border:1px solid var(--bd);}
+
+/* SCOREBOARD */
+.sboard{display:flex;flex-direction:column;gap:5px;}
+.srow{background:var(--bg3);border:1px solid var(--b);border-radius:8px;padding:8px 10px;transition:all .3s;}
+.srow.win{border-color:var(--ac);box-shadow:0 0 12px var(--ag);}
+.srow.fade{opacity:.2;}
+.sr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.sname{font-size:.77rem;font-weight:600;}
+.sscore{font-family:var(--mo);font-size:.9rem;font-weight:500;}
+.stags{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:5px;}
+.stag{font-family:var(--mo);font-size:.52rem;padding:1px 4px;border-radius:3px;background:var(--bg4);color:var(--di);border:1px solid var(--b);}
+.meter{height:3px;background:var(--bg4);border-radius:2px;}
+.mbar{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+
+/* P&L */
+.pform{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px;margin-bottom:.8rem;}
+.fi{display:flex;flex-direction:column;gap:3px;}
+.fi label{font-family:var(--mo);font-size:.54rem;color:var(--mu);}
+.fi input{font-family:var(--mo);font-size:.72rem;background:var(--bg3);border:1px solid var(--b2);border-radius:6px;padding:5px 8px;color:var(--tx);outline:none;width:100%;}
+.fi input:focus{border-color:var(--ac);}
+.pm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:7px;margin-bottom:.8rem;}
+.pm{background:var(--bg3);border-radius:8px;padding:.65rem .8rem;border:1px solid var(--b);}
+.pm-l{font-family:var(--mo);font-size:.51rem;color:var(--mu);margin-bottom:3px;}
+.pm-v{font-size:1rem;font-weight:600;}
+.prog-w{background:var(--bg3);border-radius:8px;padding:.65rem .8rem;border:1px solid var(--b);margin-bottom:.8rem;}
+.prog-l{display:flex;justify-content:space-between;font-size:.68rem;color:var(--mu);margin-bottom:5px;}
+.prog-b{height:5px;background:var(--bg4);border-radius:3px;}
+.prog-f{height:100%;border-radius:3px;transition:width .4s;}
+
+/* JOURNAL */
+.jtbl{width:100%;border-collapse:collapse;font-size:.69rem;}
+.jtbl th{font-family:var(--mo);font-size:.51rem;color:var(--mu);padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;text-transform:uppercase;letter-spacing:.04em;}
+.jtbl td{padding:6px 6px;border-bottom:1px solid var(--b);}
+.jtbl tr:last-child td{border-bottom:none;}
+.jform{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;background:var(--bg3);padding:.85rem;border-radius:9px;border:1px solid var(--b);margin-bottom:.75rem;}
+
+/* EXPIRY */
+.exp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px;}
+.exp-card{background:var(--bg3);border:1px solid var(--b);border-radius:9px;padding:.8rem;}
+.exp-bar{height:3px;background:var(--bg4);border-radius:2px;margin-top:7px;}
+.exp-fill{height:100%;border-radius:2px;}
+
+/* VIX GAUGE */
+.vix-g{text-align:center;padding:.3rem 0;}
+.vix-n{font-size:2rem;font-weight:700;letter-spacing:-.03em;}
+.vix-z{font-size:.76rem;font-weight:500;margin-bottom:.5rem;}
+.vix-bars{display:flex;gap:3px;margin-bottom:.55rem;}
+.vix-seg{flex:1;height:6px;border-radius:3px;opacity:.28;transition:opacity .3s;}
+.vix-seg.on{opacity:1;}
+
+/* MACRO */
+.macro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-bottom:.9rem;}
+.mc{background:var(--bg3);border:1px solid var(--b);border-radius:8px;padding:.65rem .75rem;}
+.mc-l{font-family:var(--mo);font-size:.5rem;color:var(--mu);margin-bottom:2px;}
+.mc-v{font-size:.86rem;font-weight:600;}
+.mc-c{font-family:var(--mo);font-size:.56rem;}
+.mc-i{font-size:.62rem;color:var(--mu);margin-top:3px;line-height:1.4;}
+
+/* NEWS CARDS */
+.nlist{display:flex;flex-direction:column;gap:6px;}
+.ncard{background:var(--bg3);border:1px solid var(--b);border-radius:9px;padding:8px 10px;}
+.ntag{font-family:var(--mo);font-size:.52rem;font-weight:500;padding:1px 5px;border-radius:3px;display:inline-block;margin-bottom:4px;}
+.ntag.bear{background:var(--rb);color:var(--rd);border:1px solid var(--rd2);}
+.ntag.bull{background:var(--gb);color:var(--gn);border:1px solid var(--gd);}
+.ntag.warn{background:var(--ab);color:var(--am);border:1px solid var(--ad);}
+.ntag.neu{background:var(--bb);color:var(--bl);border:1px solid var(--bd);}
+.ntitle{font-size:.75rem;font-weight:500;line-height:1.4;margin-bottom:2px;}
+.nimpact{font-size:.67rem;color:var(--mu);line-height:1.5;}
+.nsrc{font-family:var(--mo);font-size:.51rem;color:var(--di);margin-top:3px;}
+
+.shdr{font-family:var(--mo);font-size:.54rem;color:var(--mu);letter-spacing:.09em;text-transform:uppercase;margin:1rem 0 .6rem;display:flex;align-items:center;gap:8px;}
+.shdr::after{content:'';flex:1;height:1px;background:var(--b);}
+select.si{-webkit-appearance:none;font-family:var(--fn);font-size:.73rem;padding:5px 20px 5px 8px;background:var(--bg3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%234e5a78'/%3E%3C/svg%3E") no-repeat right 8px center;border:1px solid var(--b2);border-radius:6px;color:var(--tx);cursor:pointer;outline:none;}
+select.si option{background:#141929;}
+footer{margin-top:1.5rem;padding-top:.8rem;border-top:1px solid var(--b);font-family:var(--mo);font-size:.52rem;color:var(--di);display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- STATUS BAR -->
+<div class="sbar loading" id="sbar">
+  <div class="pulse"></div>
+  <span id="sbar-txt">Fetching live data from Yahoo Finance…</span>
+  <span style="margin-left:auto;opacity:.7" id="sbar-time"></span>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div>
+    <div class="brand-name">India <em>Options</em> Suite
+      <span id="mode-pill" style="font-family:var(--mo);font-size:.52rem;vertical-align:middle;margin-left:6px;padding:1px 7px;border-radius:4px;background:var(--ab);color:var(--am);border:1px solid var(--ad);">LOADING</span>
+    </div>
+    <div class="brand-sub">Nifty · Bank Nifty · Fin Nifty · Sensex · Stocks · Praveen OL4222</div>
+    <div style="font-family:var(--mo);font-size:.55rem;color:var(--mu);margin-top:3px;" id="fetch-time">Connecting…</div>
+  </div>
+  <div class="topbtns">
+    <span id="clock" style="font-family:var(--mo);font-size:.59rem;color:var(--mu);"></span>
+    <button class="btn" onclick="manualRefresh()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- TICKERS -->
+<div class="tickers" id="tickers">
+  <!-- skeleton ticks -->
+  <div class="tick" style="opacity:.3" id="sk1"><span class="tl">Nifty 50</span><span class="tv neu">——</span></div>
+  <div class="tick" style="opacity:.3"><span class="tl">Bank Nifty</span><span class="tv neu">——</span></div>
+  <div class="tick" style="opacity:.3"><span class="tl">VIX</span><span class="tv neu">——</span></div>
+  <div class="tick" style="opacity:.3"><span class="tl">Brent</span><span class="tv neu">——</span></div>
+  <div class="tick" style="opacity:.3"><span class="tl">S&amp;P 500</span><span class="tv neu">——</span></div>
+</div>
+
+<!-- NEWS STRIP -->
+<div class="nstrip"><div class="ns-inner" id="nstrip"></div></div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab on"  onclick="showTab('strategy')" id="t-strategy">Strategy</div>
+  <div class="tab"     onclick="showTab('pnl')"      id="t-pnl">P&L Tracker</div>
+  <div class="tab"     onclick="showTab('strike')"   id="t-strike">Strike Calc</div>
+  <div class="tab"     onclick="showTab('portfolio')" id="t-portfolio">Portfolio</div>
+  <div class="tab"     onclick="showTab('expiry')"   id="t-expiry">Expiry Cal</div>
+  <div class="tab"     onclick="showTab('journal')"  id="t-journal">Journal</div>
+  <div class="tab"     onclick="showTab('macro')"    id="t-macro">Macro</div>
+</div>
+
+<!-- STRATEGY -->
+<div class="panel on" id="p-strategy">
+  <div class="idx-grid" id="idx-grid"></div>
+  <div style="display:grid;grid-template-columns:250px 1fr 245px;gap:10px;">
+    <div class="card">
+      <div class="ctitle">Conditions <span id="cond-src" class="badge bg" style="float:right;font-size:.48rem;">LIVE</span></div>
+      <div id="auto-cond"></div>
+      <div style="margin-top:.8rem;padding-top:.7rem;border-top:1px solid var(--b);">
+        <div class="ctitle" style="margin-bottom:.45rem;">Key levels</div>
+        <div id="key-levels"></div>
+      </div>
+      <div style="margin-top:.5rem;">
+        <div class="ctitle" style="margin-bottom:.35rem;">VIX zone</div>
+        <div id="vix-gauge"></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="card hl">
+        <div class="ctitle">Live recommendation</div>
+        <div class="sigs" id="signals"></div>
+        <div class="rec-lbl">▶ Top pick this week</div>
+        <div class="rec-name" id="rec-name">—</div>
+        <div class="rec-why" id="rec-why"></div>
+        <div class="dlabel">Strike suggestion</div>
+        <div class="dbox" id="strikes">—</div>
+        <div class="dlabel">Standing rules</div>
+        <div class="dbox" style="font-size:.62rem;color:var(--mu)">Exit 50% profit  |  Stop: any leg doubles → exit all
+Spread ≥ 200 pts  |  Max 3 lots  |  NRML overnight
+Sell legs FIRST in basket  |  Hard stop: 4 DTE</div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="ctitle">Scoreboard</div>
+        <div class="sboard" id="sboard"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctitle">News · why this week</div>
+      <div class="nlist" id="nlist"></div>
+    </div>
+  </div>
+</div>
+
+<!-- P&L TRACKER -->
+<div class="panel" id="p-pnl">
+  <div class="card" style="margin-bottom:10px;">
+    <div class="ctitle">Iron Condor P&L tracker
+      <span id="spot-badge" style="float:right;" class="badge bb">Spot: loading…</span>
+    </div>
+    <div class="pform">
+      <div class="fi"><label>Short CE</label><input type="number" id="p-sce" value="24100" oninput="calcPnl()"></div>
+      <div class="fi"><label>Short CE avg ₹</label><input type="number" id="p-scea" value="38.05" step=".05" oninput="calcPnl()"></div>
+      <div class="fi"><label>Long CE</label><input type="number" id="p-lce" value="24300" oninput="calcPnl()"></div>
+      <div class="fi"><label>Long CE avg ₹</label><input type="number" id="p-lcea" value="13.35" step=".05" oninput="calcPnl()"></div>
+      <div class="fi"><label>Short PE</label><input type="number" id="p-spe" value="23300" oninput="calcPnl()"></div>
+      <div class="fi"><label>Short PE avg ₹</label><input type="number" id="p-spea" value="26.50" step=".05" oninput="calcPnl()"></div>
+      <div class="fi"><label>Long PE</label><input type="number" id="p-lpe" value="23100" oninput="calcPnl()"></div>
+      <div class="fi"><label>Long PE avg ₹</label><input type="number" id="p-lpea" value="13.32" step=".05" oninput="calcPnl()"></div>
+      <div class="fi"><label>Qty</label><input type="number" id="p-qty" value="65" oninput="calcPnl()"></div>
+      <div class="fi"><label>Spot (auto-fills live)</label><input type="number" id="p-spot" value="23767" oninput="calcPnl()"></div>
+      <div class="fi"><label>Lot size</label><input type="number" id="p-lot" value="25" oninput="calcPnl()"></div>
+      <div class="fi"><label>DTE</label><input type="number" id="p-dte2" value="4" oninput="calcPnl()"></div>
+    </div>
+    <div class="pm-grid" id="pnl-metrics"></div>
+    <div class="prog-w" id="pnl-prog"></div>
+    <div style="height:225px;position:relative;"><canvas id="payoff-chart"></canvas></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ctitle">Kite exit basket</div><div class="dbox" id="exit-basket" style="font-size:.65rem;"></div></div>
+    <div class="card"><div class="ctitle">Risk alerts</div><div id="risk-alerts" style="font-size:.71rem;line-height:1.9;"></div></div>
+  </div>
+</div>
+
+<!-- STRIKE CALC -->
+<div class="panel" id="p-strike">
+  <div class="g2" style="margin-bottom:10px;">
+    <div class="card">
+      <div class="ctitle">Parameters — spot & VIX auto-fill from live data</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:.7rem;">
+        <div class="fi"><label>Index</label>
+          <select class="si" id="sc-idx" onchange="syncStrike();calcStrikes()">
+            <option value="nifty">Nifty 50</option>
+            <option value="banknifty">Bank Nifty</option>
+            <option value="finnifty">Fin Nifty</option>
+            <option value="sensex">Sensex</option>
+          </select></div>
+        <div class="fi"><label>Spot (live)</label><input type="number" id="sc-spot" value="23767" oninput="calcStrikes()"></div>
+        <div class="fi"><label>India VIX (live)</label><input type="number" id="sc-vix" value="18.8" step=".1" oninput="calcStrikes()"></div>
+        <div class="fi"><label>DTE</label><input type="number" id="sc-dte" value="18" oninput="calcStrikes()"></div>
+        <div class="fi"><label>OTM buffer %</label><input type="number" id="sc-otm" value="2.5" step=".1" oninput="calcStrikes()"></div>
+        <div class="fi"><label>Spread width</label><input type="number" id="sc-sw" value="200" step="50" oninput="calcStrikes()"></div>
+        <div class="fi"><label>Lot size</label><input type="number" id="sc-lot" value="25" oninput="calcStrikes()"></div>
+        <div class="fi"><label>Lots</label><input type="number" id="sc-lots" value="2" oninput="calcStrikes()"></div>
+      </div>
+    </div>
+    <div class="card"><div class="ctitle">Calculated strikes</div><div id="strike-out"></div></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">Payoff at expiry</div>
+    <div style="height:210px;position:relative;"><canvas id="payoff-chart2"></canvas></div>
+  </div>
+</div>
+
+<!-- PORTFOLIO -->
+<div class="panel" id="p-portfolio">
+  <div class="shdr">Live portfolio — prices fetched from Yahoo Finance</div>
+  <div class="g4" id="port-metrics" style="margin-bottom:.9rem;"></div>
+  <div class="card">
+    <div class="ctitle">Holdings</div>
+    <div style="overflow-x:auto;">
+      <table class="jtbl">
+        <thead><tr><th>Stock</th><th>Qty</th><th>Avg cost</th><th>LTP</th><th>Invested</th><th>Cur val</th><th>P&L</th><th>Return</th><th>Day chg</th></tr></thead>
+        <tbody id="port-body"><tr><td colspan="9" style="text-align:center;padding:1rem;color:var(--mu);">Fetching live prices…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- EXPIRY CAL -->
+<div class="panel" id="p-expiry">
+  <div class="shdr">All expiries — Nifty · Bank Nifty · Fin Nifty · Sensex</div>
+  <div class="exp-grid" id="exp-grid"></div>
+  <div class="shdr" style="margin-top:1rem;">Entry window guide</div>
+  <div class="g4">
+    <div class="card"><div class="ctitle">&gt;30 DTE — Too early</div><div style="font-size:.7rem;color:var(--mu);line-height:1.55;">Low premium vs risk. Wait unless VIX very high.</div></div>
+    <div class="card hl"><div class="ctitle">15–25 DTE — Sweet spot</div><div style="font-size:.7rem;line-height:1.55;">Primary IC entry window. Enough theta, manageable gamma.</div></div>
+    <div class="card"><div class="ctitle">7–14 DTE — Caution</div><div style="font-size:.7rem;color:var(--mu);line-height:1.55;">Gamma rising. Reduce size, exit faster.</div></div>
+    <div class="card"><div class="ctitle">0–6 DTE — Danger</div><div style="font-size:.7rem;color:var(--mu);line-height:1.55;">Gamma extreme. Scalp only. No new ICs.</div></div>
+  </div>
+</div>
+
+<!-- JOURNAL -->
+<div class="panel" id="p-journal">
+  <div class="card" style="margin-bottom:10px;">
+    <div class="ctitle">Log a trade</div>
+    <div class="jform">
+      <div class="fi"><label>Date</label><input type="date" id="j-date"></div>
+      <div class="fi"><label>Index</label><select class="si" id="j-idx"><option>Nifty</option><option>Bank Nifty</option><option>Fin Nifty</option><option>Sensex</option><option>Stocks</option></select></div>
+      <div class="fi"><label>Strategy</label><select class="si" id="j-strat"><option>Iron Condor</option><option>PE Scalp</option><option>CE Scalp</option><option>Bull Call Spread</option><option>Bear Put Spread</option><option>Straddle</option></select></div>
+      <div class="fi"><label>Premium collected ₹</label><input type="number" id="j-prem" placeholder="2462"></div>
+      <div class="fi"><label>Exit P&L ₹</label><input type="number" id="j-pnl2" placeholder="1231"></div>
+      <div class="fi"><label>Exit date</label><input type="date" id="j-exit"></div>
+      <div class="fi"><label>VIX at entry</label><input type="number" id="j-vix2" step=".1"></div>
+      <div class="fi"><label>Notes</label><input type="text" id="j-notes" placeholder="e.g. hit 50% target"></div>
+    </div>
+    <button class="btn primary" onclick="addTrade()">+ Log trade</button>
+  </div>
+  <div class="g4" id="j-stats" style="margin-bottom:.8rem;"></div>
+  <div class="card">
+    <div class="ctitle">History</div>
+    <div style="overflow-x:auto;">
+      <table class="jtbl"><thead><tr><th>Date</th><th>Index</th><th>Strategy</th><th>Premium</th><th>P&L</th><th>Return</th><th>VIX</th><th>Notes</th><th></th></tr></thead>
+      <tbody id="j-body"></tbody></table>
+    </div>
+    <div id="j-empty" style="font-size:.71rem;color:var(--mu);padding:.8rem 0;text-align:center;">No trades logged yet.</div>
+  </div>
+</div>
+
+<!-- MACRO -->
+<div class="panel" id="p-macro">
+  <div class="shdr">Global macro — live prices via Yahoo Finance</div>
+  <div class="macro-grid" id="macro-grid"></div>
+  <div class="shdr">India impact analysis</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:8px;" id="macro-news"></div>
+  <div class="shdr">Sunday checklist</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px;">
+    <div class="card"><div style="font-family:var(--mo);font-size:.54rem;color:var(--ac);margin-bottom:3px;">01</div><div style="font-size:.77rem;font-weight:600;margin-bottom:2px;">India VIX</div><div style="font-size:.67rem;color:var(--mu);">16–22 = sell. &lt;14 = buy vol. &gt;28 = skip.</div></div>
+    <div class="card"><div style="font-family:var(--mo);font-size:.54rem;color:var(--ac);margin-bottom:3px;">02</div><div style="font-size:.77rem;font-weight:600;margin-bottom:2px;">Weekly candle</div><div style="font-size:.67rem;color:var(--mu);">Range or trend? Sets IC skew direction.</div></div>
+    <div class="card"><div style="font-family:var(--mo);font-size:.54rem;color:var(--ac);margin-bottom:3px;">03</div><div style="font-size:.77rem;font-weight:600;margin-bottom:2px;">FII/DII data</div><div style="font-size:.67rem;color:var(--mu);">Enrichmoney. FII selling = widen PE side.</div></div>
+    <div class="card"><div style="font-family:var(--mo);font-size:.54rem;color:var(--ac);margin-bottom:3px;">04</div><div style="font-size:.77rem;font-weight:600;margin-bottom:2px;">Event scan</div><div style="font-size:.67rem;color:var(--mu);">RBI, US CPI, Budget → widen 100–200 pts.</div></div>
+    <div class="card"><div style="font-family:var(--mo);font-size:.54rem;color:var(--ac);margin-bottom:3px;">05</div><div style="font-size:.77rem;font-weight:600;margin-bottom:2px;">GIFT Nifty 8:30 AM</div><div style="font-size:.67rem;color:var(--mu);">150+ up → PE scalp. 150+ dn → CE scalp.</div></div>
+    <div class="card"><div style="font-family:var(--mo);font-size:.54rem;color:var(--ac);margin-bottom:3px;">06</div><div style="font-size:.77rem;font-weight:600;margin-bottom:2px;">Basket order</div><div style="font-size:.67rem;color:var(--mu);">Sell legs first. NRML. 50% target.</div></div>
+  </div>
+</div>
+
+</div>
+<footer>
+  <span>India Options Suite · Praveen OL4222 · Zerodha + Sensibull</span>
+  <span>Data: Yahoo Finance (^NSEI ^NSEBANK ^INDIAVIX ^BSESN BZ=F GC=F) · CORS plugin required · 15-min delayed</span>
+  <span>Educational only — not financial advice</span>
+</footer>
+
+<script>
+// ══════════════════════════════════════════════
+// DIRECT YAHOO FINANCE — no proxy
+// Requires CORS browser extension (Allow CORS / CORS Unblock etc.)
+// ══════════════════════════════════════════════
+const YF_BASE = 'https://query1.finance.yahoo.com/v8/finance/spark';
+const YF_Q    = 'https://query1.finance.yahoo.com/v7/finance/quote';
+
+// Yahoo Finance symbols for Indian markets
+const SYMBOLS = {
+  nifty:     '^NSEI',
+  banknifty: '^NSEBANK',
+  finnifty:  'NIFTY_FIN_SERVICE.NS',
+  sensex:    '^BSESN',
+  vix:       '^INDIAVIX',
+  brent:     'BZ=F',
+  gold:      'GC=F',
+  usdinr:    'INR=X',
+  sp500:     '^GSPC',
+  dow:       '^DJI',
+  nasdaq:    '^IXIC',
+  nikkei:    '^N225',
+};
+
+// Fallback data shown while fetching or on error
+const FB = {
+  nifty:     {p:23767,c:0.07, h:23850,l:23650,prev:23750},
+  banknifty: {p:53281,c:-0.52,h:53600,l:52900,prev:53558},
+  finnifty:  {p:25183,c:-0.44,h:25350,l:25050,prev:25294},
+  sensex:    {p:75318,c:0.16, h:75600,l:74900,prev:75197},
+  vix:       {p:18.80,c:2.18, h:19.88,l:17.30,prev:18.40},
+  brent:     {p:107.35,c:2.22,h:108.0,l:105.8,prev:104.97},
+  gold:      {p:3280,  c:0.4, h:3295, l:3265, prev:3267},
+  usdinr:    {p:99.28, c:0.0, h:99.50,l:99.10,prev:99.28},
+  sp500:     {p:7445,  c:0.17,h:7468, l:7420, prev:7432},
+  dow:       {p:50285, c:0.55,h:50450,l:50100,prev:50009},
+  nasdaq:    {p:26293, c:0.09,h:26400,l:26150,prev:26269},
+  nikkei:    {p:63331, c:2.67,h:63500,l:61500,prev:61684},
+};
+
+const PORT_META = {
+  DIXON:     {avg:11256.52,qty:161, sym:'DIXON.NS'},
+  MAFANG:    {avg:61.23,   qty:1743,sym:'MAFANG.NS'},
+  MARKSANS:  {avg:45.08,   qty:120, sym:'MARKSANS.NS'},
+  MOTHERSON: {avg:94.26,   qty:97,  sym:'MOTHERSON.NS'},
+  TMCV:      {avg:23.99,   qty:65,  sym:'TMCV.NS'},
+  TMPV:      {avg:36.5,    qty:65,  sym:'TMPV.NS'},
+  POLYCAB:   {avg:9100,    qty:1,   sym:'POLYCAB.NS'},
+  ONGC:      {avg:295.8,   qty:1,   sym:'ONGC.NS'},
+  BSE:       {avg:4200,    qty:1,   sym:'BSE.NS'},
+  NIFTYBEES: {avg:274.65,  qty:200, sym:'NIFTYBEES.NS'},
+};
+const PORT_FB = {DIXON:{p:11672,c:3.66},MAFANG:{p:196.38,c:1.96},MARKSANS:{p:211.57,c:-2.13},MOTHERSON:{p:136.15,c:-0.69},TMCV:{p:382,c:0.53},TMPV:{p:363.25,c:0.53},POLYCAB:{p:9263,c:0.75},ONGC:{p:290.1,c:-1.94},BSE:{p:4194.3,c:0.18},NIFTYBEES:{p:268.81,c:0.22}};
+
+let liveData   = {};   // key → {p, c, h, l, prev}
+let portData   = {};   // SYM → {p, c}
+let isLive     = false;
+let lastFetch  = null;
+let chart1     = null, chart2 = null;
+let currentIdx = 'nifty';
+
+// ── FETCH QUOTES direct from Yahoo Finance (CORS plugin handles headers) ──
+async function fetchQuotes(symbols) {
+  const syms = symbols.join(',');
+  const url  = `${YF_Q}?symbols=${encodeURIComponent(syms)}&fields=regularMarketPrice,regularMarketChangePercent,regularMarketDayHigh,regularMarketDayLow,regularMarketPreviousClose`;
+  const res  = await fetch(url, {headers:{'x-requested-with':'XMLHttpRequest'}});
+  const json = await res.json();
+  return json?.quoteResponse?.result || [];
+}
+
+async function loadMarketData() {
+  setStatus('loading','Fetching live data from Yahoo Finance…');
+  try {
+    const syms = Object.values(SYMBOLS);
+    const results = await fetchQuotes(syms);
+    results.forEach(q => {
+      const key = Object.keys(SYMBOLS).find(k => SYMBOLS[k] === q.symbol);
+      if (key) liveData[key] = {
+        p:    q.regularMarketPrice,
+        c:    q.regularMarketChangePercent,
+        h:    q.regularMarketDayHigh,
+        l:    q.regularMarketDayLow,
+        prev: q.regularMarketPreviousClose,
+      };
+    });
+    isLive    = true;
+    lastFetch = new Date();
+    setStatus('live', `Live · Yahoo Finance · ${lastFetch.toLocaleTimeString('en-IN')} IST · auto-refresh 60s`);
+  } catch(e) {
+    isLive = false;
+    setStatus('err',`Proxy error — showing fallback data · (${e.message}) · will retry`);
+  }
+}
+
+async function loadPortfolioData() {
+  try {
+    const syms = Object.values(PORT_META).map(m=>m.sym);
+    const results = await fetchQuotes(syms);
+    results.forEach(q => {
+      const key = Object.keys(PORT_META).find(k=>PORT_META[k].sym===q.symbol);
+      if(key) portData[key] = {p:q.regularMarketPrice, c:q.regularMarketChangePercent};
+    });
+  } catch {}
+}
+
+function get(key) { return liveData[key] || FB[key] || {p:0,c:0,h:0,l:0}; }
+function live(key){ return !!liveData[key]; }
+
+// ── STATUS BAR ──
+function setStatus(type, msg) {
+  const el = document.getElementById('sbar');
+  el.className = 'sbar ' + type;
+  document.getElementById('sbar-txt').textContent = msg;
+  document.getElementById('sbar-time').textContent = new Date().toLocaleTimeString('en-IN');
+  document.getElementById('fetch-time').textContent = msg;
+  const pill = document.getElementById('mode-pill');
+  if(type==='live'){pill.textContent='LIVE';pill.style.background='var(--gb)';pill.style.color='var(--gn)';pill.style.borderColor='var(--gd)';}
+  else if(type==='err'){pill.textContent='FALLBACK';pill.style.background='var(--ab)';pill.style.color='var(--am)';pill.style.borderColor='var(--ad)';}
+  else{pill.textContent='LOADING';pill.style.background='var(--bb)';pill.style.color='var(--bl)';pill.style.borderColor='var(--bd)';}
+}
+
+// ── CLOCK ──
+function tick(){
+  const ist=new Date(Date.now()+5.5*3600000);
+  document.getElementById('clock').textContent=ist.toISOString().replace('T',' ').slice(0,19)+' IST';
+}
+setInterval(tick,1000);tick();
+
+// ── TICKERS ──
+function renderTickers(){
+  const items=[
+    {l:'Nifty 50',k:'nifty'},{l:'Bank Nifty',k:'banknifty'},{l:'Fin Nifty',k:'finnifty'},
+    {l:'Sensex',k:'sensex'},{l:'VIX',k:'vix'},{l:'Brent',k:'brent'},
+    {l:'Gold',k:'gold'},{l:'USD/INR',k:'usdinr'},{l:'S&P 500',k:'sp500'},
+    {l:'Dow',k:'dow'},{l:'Nikkei',k:'nikkei'},
+  ];
+  document.getElementById('tickers').innerHTML=items.map(it=>{
+    const d=get(it.k), pct=d.c||0, dir=pct>0?'up':pct<0?'dn':'neu';
+    const fmtP = k=>{
+      const v=get(k).p;
+      if(!v)return'—';
+      if(['brent','gold'].includes(k))return'$'+v.toLocaleString('en-US',{maximumFractionDigits:2});
+      if(k==='usdinr')return'₹'+v.toFixed(2);
+      if(k==='vix')return v.toFixed(2);
+      if(['sensex','dow','nasdaq','nikkei'].includes(k))return v.toLocaleString('en-IN',{maximumFractionDigits:0});
+      return v.toLocaleString('en-IN',{maximumFractionDigits:2});
+    };
+    return `<div class="tick ${live(it.k)?'fresh':''}">
+      <span class="tl">${it.l}</span>
+      <span class="tv ${dir}">${fmtP(it.k)}</span>
+      <span class="tc ${dir}">${pct>=0?'+':''}${pct.toFixed(2)}%${live(it.k)?'':' ⚠'}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── NEWS STRIP ──
+function renderStrip(){
+  const v=get('vix').p;
+  const items=[
+    {tc:'bear',tag:'BEARISH',tx:'FII MTD May: −₹25,897 Cr — sustained selling, DII absorbing at every dip'},
+    {tc:'bear',tag:'BEARISH',tx:`Brent crude $${get('brent').p?.toFixed(2)||'107'} — Iran/Hormuz risk, negative for India CAD`},
+    {tc:'bear',tag:'BEARISH',tx:"Moody's US AAA→AA1 — US yields at 19-yr high, EM capital outflows"},
+    {tc:'bull',tag:'BULLISH',tx:'DII MTD May: +₹48,369 Cr — strong domestic floor at every dip'},
+    {tc:'bull',tag:'BULLISH',tx:'GIFT Nifty +0.46% — traders positioning for upside into 26 May expiry'},
+    {tc:'warn',tag:'CAUTION',tx:'26 May expiry in 4 days — gamma accelerating, monitor short strikes'},
+    {tc:'neu', tag:'NEUTRAL',tx:`VIX ${v?.toFixed(2)||'18.8'} — elevated but manageable, premium selling viable`},
+  ];
+  const d=[...items,...items];
+  document.getElementById('nstrip').innerHTML=d.map(n=>
+    `<span class="ni"><span class="nt ${n.tc}">${n.tag}</span><span class="tx">${n.tx}</span></span>`).join('');
+}
+
+// ── INDEX META ──
+const IDX={
+  nifty:    {name:'Nifty 50',   k:'nifty',    lot:25, step:50, exp:'26 May (Tue)',dte:4, band:650, trend:'sideways',ema:'at',   ev:'expiry'},
+  banknifty:{name:'Bank Nifty', k:'banknifty',lot:15, step:100,exp:'28 May (Wed)',dte:6, band:1500,trend:'mild-bear',ema:'below',ev:'none'},
+  finnifty: {name:'Fin Nifty',  k:'finnifty', lot:40, step:50, exp:'28 May (Wed)',dte:6, band:600, trend:'sideways',ema:'at',   ev:'none'},
+  sensex:   {name:'Sensex',     k:'sensex',   lot:10, step:100,exp:'29 May (Thu)',dte:7, band:1800,trend:'sideways',ema:'at',   ev:'none'},
+};
+
+// ── STRATEGIES ──
+const STRATS=[
+  {id:'ic',name:'Short Iron Condor',tags:['theta','range-bound','core'],
+   score(v,t,e,g,f,d,ev){let s=0;if(v>=16&&v<=24)s+=35;else if(v>24)s+=15;if(t==='sideways')s+=30;if(t==='mild-bull'||t==='mild-bear')s+=15;if(e==='at')s+=15;if(g==='flat')s+=10;if(ev==='none'||ev==='expiry')s+=8;if(d==='4-7'||d==='8-15')s+=10;if(d==='0-3')s-=20;if(ev==='rbi'||ev==='budget')s-=25;return cl(s);},
+   action(v,ix){const ce=rnd(ix.val+ix.band,ix.step),pe=rnd(ix.val-ix.band,ix.step),sw=ix.step*2;return`Sell ${ce} CE + Buy ${ce+sw} CE\nSell ${pe} PE + Buy ${pe-sw} PE\nLot: ${ix.lot} · NRML · Sell legs first`;},
+   why:'VIX elevated = rich premiums. Market sideways. FII selling absorbed by DII. Theta accelerates into expiry.',},
+  {id:'scalp-pe',name:'PE Scalp (gap up)',tags:['intraday','gap play'],
+   score(v,t,e,g,f,d,ev){let s=0;if(g==='gap-up-150')s+=60;if(g==='gap-up-small')s+=25;if(v>18)s+=15;if(t.includes('bull'))s+=10;return cl(s);},
+   action(v,ix){return`Buy ${rnd(ix.val+ix.step,ix.step)} PE · 2-3 lots\nIntraday · Exit 1 PM or +50%`;},
+   why:'Only if GIFT Nifty gaps up 150+ pts at open.',},
+  {id:'scalp-ce',name:'CE Scalp (gap down)',tags:['intraday','gap play'],
+   score(v,t,e,g,f,d,ev){let s=0;if(g==='gap-down-150')s+=60;if(g==='gap-down-small')s+=25;if(v>18)s+=15;if(t.includes('bear'))s+=12;return cl(s);},
+   action(v,ix){return`Buy ${rnd(ix.val-ix.step,ix.step)} CE · 2-3 lots\nIntraday · Exit 1 PM or +50%`;},
+   why:'Only if GIFT Nifty gaps down 150+ pts at open.',},
+  {id:'bull-spread',name:'Bull Call Spread',tags:['directional','debit','bullish'],
+   score(v,t,e,g,f,d,ev){let s=0;if(t==='strong-bull')s+=40;if(t==='mild-bull')s+=25;if(e==='above')s+=20;if(f==='buying')s+=20;if(g.includes('up'))s+=15;return cl(s);},
+   action(v,ix){const b=rnd(ix.val+ix.step,ix.step);return`Buy ${b} CE + Sell ${b+ix.step*2} CE`;},
+   why:'Requires clear bullish trend + FII buying. Not current setup.',},
+  {id:'bear-spread',name:'Bear Put Spread',tags:['directional','debit','bearish'],
+   score(v,t,e,g,f,d,ev){let s=0;if(t==='strong-bear')s+=40;if(t==='mild-bear')s+=25;if(e==='below')s+=20;if(f==='selling')s+=20;if(g.includes('down'))s+=15;return cl(s);},
+   action(v,ix){const b=rnd(ix.val-ix.step,ix.step);return`Buy ${b} PE + Sell ${b-ix.step*2} PE`;},
+   why:'If FII selling intensifies and index breaks support.',},
+  {id:'straddle',name:'Long Straddle',tags:['vol buy','event play'],
+   score(v,t,e,g,f,d,ev){let s=0;if(v<14)s+=40;if(v<16)s+=20;if(ev==='rbi'||ev==='budget'||ev==='us-data')s+=40;if(v>22)s-=30;return cl(s);},
+   action(v,ix){const atm=rnd(ix.val,ix.step);return`Buy ${atm} CE + ${atm} PE\nEnter 3–5 days before event`;},
+   why:'VIX too high now for buying straddles. Best when VIX < 14.',},
+  {id:'skip',name:'Skip — wait & watch',tags:['no trade','capital protection'],
+   score(v,t,e,g,f,d,ev){let s=0;if(v>28)s+=50;if(ev==='budget')s+=40;if(ev==='rbi'&&v>20)s+=30;return cl(s);},
+   action:()=>'No trade this week.\nWait for VIX to settle or event to pass.',
+   why:'VIX not extreme. No skip required this week.',},
+];
+function cl(s){return Math.min(100,Math.max(0,s));}
+function rnd(v,s){return Math.round(v/s)*s;}
+function sc(s){return s>=70?'#0ea572':s>=40?'#f59e0b':'#252d45';}
+function deriveFii(m){return m<-5000?'selling':m>5000?'buying':'neutral';}
+function deriveGift(v){const d=v&&v.p&&v.prev?(v.p-v.prev):0;if(d>=150)return'gap-up-150';if(d>=30)return'gap-up-small';if(d<=-150)return'gap-down-150';if(d<=-30)return'gap-down-small';return'flat';}
+function deriveDte(d){if(d<=3)return'0-3';if(d<=7)return'4-7';if(d<=15)return'8-15';return'16-30';}
+
+// ── STRATEGY RENDER ──
+function renderStrategy(){
+  const ix=IDX[currentIdx];
+  const lv=get(ix.k); ix.val=lv.p||ix.val;
+  const v=get('vix').p||18.8;
+  const f=deriveFii(-25897);
+  const g=deriveGift(get('nifty'));
+  const d=deriveDte(ix.dte);
+
+  // Index grid
+  document.getElementById('idx-grid').innerHTML=Object.entries(IDX).map(([k,m])=>{
+    const lv2=get(m.k);const pct=lv2.c||0;const pos=pct>=0;
+    return `<div class="idx-card ${k===currentIdx?'sel':''}" onclick="currentIdx='${k}';renderStrategy()">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:.83rem;font-weight:600;">${m.name}</span>
+        <span class="badge ${pos?'bg':'br'}">${pos?'+':''}${pct.toFixed(2)}%${live(m.k)?'':' ⚠'}</span>
+      </div>
+      <div class="idx-val" style="color:${['#5f5cff','#4f94f8','#0ea572','#f59e0b'][Object.keys(IDX).indexOf(k)]}">${(lv2.p||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</div>
+      <div class="idx-meta">Expiry: ${m.exp} · DTE: ${m.dte}<br>Lot: ${m.lot} · Step: ${m.step}</div>
+    </div>`;}).join('');
+
+  // Conditions
+  const cSrc=isLive?'LIVE':'FALLBACK';
+  document.getElementById('cond-src').textContent=cSrc;
+  document.getElementById('cond-src').className='badge '+(isLive?'bg':'ba');
+  const rows=[
+    {l:'India VIX',v:v.toFixed(2),live:live('vix')},
+    {l:`${ix.name} price`,v:ix.val.toLocaleString('en-IN',{maximumFractionDigits:2}),live:live(ix.k)},
+    {l:'Day high',v:(lv.h||ix.val+50).toLocaleString('en-IN',{maximumFractionDigits:0}),live:live(ix.k)},
+    {l:'Day low', v:(lv.l||ix.val-50).toLocaleString('en-IN',{maximumFractionDigits:0}),live:live(ix.k)},
+    {l:'Weekly trend',v:ix.trend,live:false},
+    {l:'vs 20 EMA',v:ix.ema,live:false},
+    {l:'GIFT signal',v:g.replace(/-/g,' '),live:false},
+    {l:'FII activity',v:'Selling −₹25,897 Cr',live:false,cl:'dn'},
+    {l:'DTE',v:`${ix.dte}d · ${ix.exp}`,live:false},
+  ];
+  document.getElementById('auto-cond').innerHTML=rows.map(r=>
+    `<div class="drow"><span class="dlb">${r.l}</span>
+     <span class="dvl ${r.cl||''}">${r.v}<span class="lb ${r.live?'live':'stale'}">${r.live?'LIVE':'EST'}</span></span></div>`).join('');
+
+  // Key levels
+  document.getElementById('key-levels').innerHTML=`
+    <div class="drow"><span class="dlb">Level</span><span class="dvl">${ix.val.toLocaleString('en-IN',{maximumFractionDigits:0})}<span class="lb ${live(ix.k)?'live':'stale'}">${live(ix.k)?'LIVE':'EST'}</span></span></div>
+    <div class="drow"><span class="dlb">Resistance</span><span class="dvl dn">${rnd(ix.val+ix.band*.6,ix.step).toLocaleString('en-IN')}</span></div>
+    <div class="drow"><span class="dlb">Support</span><span class="dvl up">${rnd(ix.val-ix.band*.6,ix.step).toLocaleString('en-IN')}</span></div>`;
+
+  // VIX gauge
+  const vz=[{l:'< 14',c:'#4f94f8',on:v<14},{l:'14–18',c:'#0ea572',on:v>=14&&v<18},{l:'18–22',c:'#f59e0b',on:v>=18&&v<=22},{l:'22–28',c:'#f97316',on:v>22&&v<=28},{l:'> 28',c:'#f43f5e',on:v>28}];
+  const az=vz.find(z=>z.on)||vz[2];
+  const lr=v<14?'Skip IC':v<18?'3 lots':v<22?'2–3 lots':v<28?'1–2 lots':'No trade';
+  document.getElementById('vix-gauge').innerHTML=`
+    <div class="vix-n" style="color:${az.c}">${v.toFixed(2)}<span class="lb ${live('vix')?'live':'stale'}" style="font-size:.52rem;vertical-align:super;">${live('vix')?'LIVE':'EST'}</span></div>
+    <div class="vix-z" style="color:${az.c}">${az.l}</div>
+    <div class="vix-bars">${vz.map(z=>`<div class="vix-seg ${z.on?'on':''}" style="background:${z.c}"></div>`).join('')}</div>
+    <div style="font-size:.67rem;color:var(--mu)">Lots: <b style="color:${az.c}">${lr}</b></div>`;
+
+  // Signals
+  const sigs=[];
+  if(v<15)sigs.push({t:`VIX ${v.toFixed(1)} — too cheap`,c:'sb'});
+  else if(v<=20)sigs.push({t:`VIX ${v.toFixed(1)} — sell premium`,c:'sg'});
+  else if(v<=26)sigs.push({t:`VIX ${v.toFixed(1)} — elevated`,c:'sa'});
+  else sigs.push({t:`VIX ${v.toFixed(1)} — danger`,c:'sr'});
+  sigs.push({t:ix.trend,c:{sideways:'sg','mild-bull':'sb','strong-bull':'sb','mild-bear':'sr','strong-bear':'sr'}[ix.trend]||'sg'});
+  sigs.push({t:'FII selling',c:'sr'});
+  sigs.push({t:'DII support',c:'sg'});
+  if(ix.ev==='expiry')sigs.push({t:`Expiry ${ix.dte}d`,c:'sa'});
+  if(isLive)sigs.push({t:'Data: LIVE',c:'sg'}); else sigs.push({t:'Data: FALLBACK',c:'sa'});
+  document.getElementById('signals').innerHTML=sigs.map(s=>`<span class="sig ${s.c}">${s.t}</span>`).join('');
+
+  // Score
+  const scored=STRATS.map(s=>({...s,sc:s.score(v,ix.trend,ix.ema,g,f,d,ix.ev)})).sort((a,b)=>b.sc-a.sc);
+  const top=scored[0];
+  document.getElementById('rec-name').textContent=top.name;
+  document.getElementById('rec-why').textContent=top.why;
+  document.getElementById('strikes').textContent=top.action(v,ix);
+  document.getElementById('sboard').innerHTML=scored.map((s,i)=>`
+    <div class="srow ${i===0?'win':''}${s.sc<25?' fade':''}">
+      <div class="sr-top"><span class="sname">${s.name}</span><span class="sscore" style="color:${sc(s.sc)}">${Math.round(s.sc)}</span></div>
+      <div class="stags">${s.tags.map(t=>`<span class="stag">${t}</span>`).join('')}</div>
+      <div class="meter"><div class="mbar" style="width:${s.sc}%;background:${sc(s.sc)}"></div></div>
+    </div>`).join('');
+
+  // News
+  document.getElementById('nlist').innerHTML=[
+    {tc:'bear',tag:'BEARISH',title:'FII −₹25,897 Cr MTD',impact:`FII exit pressure on ${ix.name}. DII buying provides floor. IC PE side risk elevated.`,src:'Enrichmoney · 22 May'},
+    {tc:'bear',tag:'BEARISH',title:`Brent $${get('brent').p?.toFixed(2)||'107'}`,impact:'Iran/Hormuz risk. High oil = inflation headwind. Adds tail risk to IC.',src:'Bloomberg'},
+    {tc:'bear',tag:'BEARISH',title:"Moody's US downgrade",impact:'US yields rising. IT stocks hit. EM capital outflows.',src:'Business Standard'},
+    {tc:'bull',tag:'BULLISH',title:'DII +₹48,369 Cr MTD',impact:`Floor at every dip. ${ix.name} IC range intact. Theta safe.`,src:'NSE · 5paisa'},
+    {tc:'warn',tag:'CAUTION',title:`${ix.dte}d to ${ix.exp}`,impact:'Gamma rising. Exit IC at 50% quickly or defend into Monday.',src:'NSE F&O'},
+    {tc:'neu', tag:'VIX',    title:`VIX ${v.toFixed(2)} · ${az.l}${isLive?' (LIVE)':''}`,impact:`Recommended lots: ${lr}. Reduce if VIX > 22.`,src:'NSE'+( live('vix')?' Live':'')},
+  ].map(n=>`<div class="ncard"><span class="ntag ${n.tc}">${n.tag}</span>
+    <div class="ntitle">${n.title}</div><div class="nimpact">${n.impact}</div>
+    <div class="nsrc">${n.src}</div></div>`).join('');
+}
+
+// ── P&L TRACKER ──
+function calcPnl(){
+  const sce=+document.getElementById('p-sce').value,scea=+document.getElementById('p-scea').value;
+  const lce=+document.getElementById('p-lce').value,lcea=+document.getElementById('p-lcea').value;
+  const spe=+document.getElementById('p-spe').value,spea=+document.getElementById('p-spea').value;
+  const lpe=+document.getElementById('p-lpe').value,lpea=+document.getElementById('p-lpea').value;
+  const qty=+document.getElementById('p-qty').value,spot=+document.getElementById('p-spot').value;
+  const dte2=+document.getElementById('p-dte2').value;
+  const prem=((scea-lcea)+(spea-lpea))*qty,tgt=prem*.5;
+  const maxL=Math.max(sce-lce,spe-lpe)*qty-prem;
+  function pAt(s){return prem-(Math.max(0,s-sce)-Math.max(0,s-lce)+Math.max(0,spe-s)-Math.max(0,lpe-s))*qty;}
+  const cur=pAt(spot),pct=prem>0?cur/prem*100:0,prog=Math.min(100,Math.max(0,pct));
+  const pc=prog>=50?'#0ea572':prog>=25?'#f59e0b':'#4f94f8';
+  document.getElementById('pnl-metrics').innerHTML=`
+    <div class="pm"><div class="pm-l">Premium collected</div><div class="pm-v">₹${Math.round(prem).toLocaleString('en-IN')}</div></div>
+    <div class="pm"><div class="pm-l">Est. P&L now</div><div class="pm-v ${cur>=0?'up':'dn'}">₹${Math.round(cur).toLocaleString('en-IN')}</div></div>
+    <div class="pm"><div class="pm-l">50% target</div><div class="pm-v">₹${Math.round(tgt).toLocaleString('en-IN')}</div></div>
+    <div class="pm"><div class="pm-l">Max loss</div><div class="pm-v dn">₹${Math.round(maxL).toLocaleString('en-IN')}</div></div>
+    <div class="pm"><div class="pm-l">BE upper</div><div class="pm-v">${Math.round(sce+prem/qty)}</div></div>
+    <div class="pm"><div class="pm-l">BE lower</div><div class="pm-v">${Math.round(spe-prem/qty)}</div></div>`;
+  document.getElementById('pnl-prog').innerHTML=`
+    <div class="prog-l"><span>Progress to 50% target</span><span style="color:${pc}">${Math.round(pct)}%</span></div>
+    <div class="prog-b"><div class="prog-f" style="width:${prog}%;background:${pc}"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:.59rem;color:var(--mu);margin-top:3px;font-family:var(--mo);">
+    <span>₹0</span><span style="color:${pc}">₹${Math.round(cur).toLocaleString('en-IN')}</span><span>Target ₹${Math.round(tgt).toLocaleString('en-IN')}</span></div>`;
+  document.getElementById('exit-basket').textContent=
+    `BUY  ${sce} CE  (close short)   NRML MKT\nSELL ${lce} CE  (close long)    NRML MKT\nBUY  ${spe} PE  (close short)   NRML MKT\nSELL ${lpe} PE  (close long)    NRML MKT\n\nQty: ${qty} · Sell legs FIRST`;
+  const alts=[];
+  if(cur>=tgt)alts.push({t:`✓ TARGET HIT ₹${Math.round(cur)} ≥ ₹${Math.round(tgt)} — EXIT NOW`,c:'up'});
+  if(spot>sce)alts.push({t:`⚠ Spot ${spot} > short CE ${sce} — ITM!`,c:'dn'});
+  if(spot<spe)alts.push({t:`⚠ Spot ${spot} < short PE ${spe} — ITM!`,c:'dn'});
+  if(spot>sce*.975&&spot<=sce)alts.push({t:`△ Approaching short CE ${sce}`,c:'sa'});
+  if(spot>=spe&&spot<spe*1.025)alts.push({t:`△ Approaching short PE ${spe}`,c:'sa'});
+  if(dte2<=2)alts.push({t:`⚡ ${dte2} DTE — gamma extreme, act now`,c:'dn'});
+  if(!alts.length)alts.push({t:`✓ Safe — ${spot.toLocaleString('en-IN')} inside ${spe}–${sce}`,c:'up'});
+  document.getElementById('risk-alerts').innerHTML=alts.map(a=>`<div class="${a.c}" style="margin-bottom:5px;">${a.t}</div>`).join('');
+  const sp=[],pn=[];
+  for(let s=lpe-200;s<=lce+200;s+=Math.round((lce+200-lpe+200)/80)){sp.push(s);pn.push(Math.round(pAt(s)));}
+  if(chart1)chart1.destroy();
+  chart1=new Chart(document.getElementById('payoff-chart').getContext('2d'),{type:'line',data:{labels:sp,datasets:[
+    {label:'P&L',data:pn,borderColor:'#5f5cff',borderWidth:1.5,fill:true,backgroundColor:'rgba(95,92,255,.06)',pointRadius:0,tension:.3},
+    {label:'Target',data:Array(sp.length).fill(Math.round(tgt)),borderColor:'#0ea572',borderWidth:1,borderDash:[4,4],pointRadius:0},
+    {label:'Zero',data:Array(sp.length).fill(0),borderColor:'#4e5a78',borderWidth:1,borderDash:[2,4],pointRadius:0},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:9},color:'#4e5a78',maxTicksLimit:8},grid:{color:'rgba(255,255,255,.04)'}},
+            y:{ticks:{font:{size:9},color:'#4e5a78',callback:v=>'₹'+v.toLocaleString('en-IN')},grid:{color:'rgba(255,255,255,.04)'}}}}});
+}
+
+// ── STRIKE CALC ──
+function syncStrike(){
+  const k=document.getElementById('sc-idx').value, ix=IDX[k];
+  const lv=get(ix.k);
+  document.getElementById('sc-spot').value=Math.round(lv.p||ix.val||23767);
+  document.getElementById('sc-lot').value=ix.lot;
+  document.getElementById('sc-sw').value=ix.step*2;
+  const v=get('vix').p||18.8;
+  document.getElementById('sc-vix').value=v.toFixed(1);
+}
+function calcStrikes(){
+  const k=document.getElementById('sc-idx').value, ix=IDX[k]||IDX.nifty;
+  const spot=+document.getElementById('sc-spot').value, vix=+document.getElementById('sc-vix').value;
+  const dte=+document.getElementById('sc-dte').value, otm=+document.getElementById('sc-otm').value/100;
+  const sw=+document.getElementById('sc-sw').value, ls=+document.getElementById('sc-lot').value, lots=+document.getElementById('sc-lots').value;
+  const st=ix.step, ceS=rnd(spot*(1+otm),st), peS=rnd(spot*(1-otm),st), ceL=ceS+sw, peL=peS-sw;
+  function bs(S,K,T,v,type){
+    const sig=v/100,t=T/365;if(t<=0)return Math.max(0,type==='C'?S-K:K-S);
+    const d1=(Math.log(S/K)+.5*sig*sig*t)/(sig*Math.sqrt(t)),d2=d1-sig*Math.sqrt(t);
+    function N(x){const t2=1/(1+.3275911*Math.abs(x));const y=1-(((((1.061405429*t2-1.453152027)*t2)+1.421413741)*t2-.284496736)*t2+.254829592)*t2*Math.exp(-x*x);return x>=0?y:-y;}
+    return type==='C'?S*N(d1)-K*N(d2):K*N(-d2)-S*N(-d1);
+  }
+  const ceP=+(bs(spot,ceS,dte,vix,'C').toFixed(2)),ceLp=+(bs(spot,ceL,dte,vix,'C').toFixed(2));
+  const peP=+(bs(spot,peS,dte,vix,'P').toFixed(2)),peLp=+(bs(spot,peL,dte,vix,'P').toFixed(2));
+  const net=+((ceP-ceLp+peP-peLp)*ls*lots).toFixed(0),tgt=Math.round(net*.5),maxL=Math.round(sw*ls*lots-net);
+  document.getElementById('strike-out').innerHTML=`
+    <div class="drow"><span class="dlb">Short CE</span><span class="dvl">${ceS} <span style="font-size:.6rem;color:var(--mu)">est. ₹${ceP}</span></span></div>
+    <div class="drow"><span class="dlb">Long CE hedge</span><span class="dvl">${ceL} <span style="font-size:.6rem;color:var(--mu)">est. ₹${ceLp}</span></span></div>
+    <div class="drow"><span class="dlb">Short PE</span><span class="dvl">${peS} <span style="font-size:.6rem;color:var(--mu)">est. ₹${peP}</span></span></div>
+    <div class="drow"><span class="dlb">Long PE hedge</span><span class="dvl">${peL} <span style="font-size:.6rem;color:var(--mu)">est. ₹${peLp}</span></span></div>
+    <div style="border-top:1px solid var(--b);margin-top:.5rem;padding-top:.45rem;">
+    <div class="drow"><span class="dlb">Net credit (est.)</span><span class="dvl up">₹${net.toLocaleString('en-IN')}</span></div>
+    <div class="drow"><span class="dlb">50% target</span><span class="dvl up">₹${tgt.toLocaleString('en-IN')}</span></div>
+    <div class="drow"><span class="dlb">Max loss</span><span class="dvl dn">₹${maxL.toLocaleString('en-IN')}</span></div>
+    <div class="drow"><span class="dlb">R/R ratio</span><span class="dvl">${(net/Math.max(1,maxL)).toFixed(2)}</span></div>
+    <div class="drow"><span class="dlb">CE OTM %</span><span class="dvl">${((ceS-spot)/spot*100).toFixed(1)}%</span></div>
+    <div class="drow"><span class="dlb">PE OTM %</span><span class="dvl">${((spot-peS)/spot*100).toFixed(1)}%</span></div></div>`;
+  const sp2=[],pn2=[];
+  function p2(s){return Math.round(net-(Math.max(0,s-ceS)-Math.max(0,s-ceL)+Math.max(0,peS-s)-Math.max(0,peL-s))*ls*lots);}
+  for(let s=peL-100;s<=ceL+100;s+=Math.round((ceL+100-peL+100)/80)){sp2.push(s);pn2.push(p2(s));}
+  if(chart2)chart2.destroy();
+  chart2=new Chart(document.getElementById('payoff-chart2').getContext('2d'),{type:'line',data:{labels:sp2,datasets:[
+    {label:'P&L',data:pn2,borderColor:'#0ea572',borderWidth:1.5,fill:true,backgroundColor:'rgba(14,165,114,.06)',pointRadius:0,tension:.3},
+    {label:'Target',data:Array(sp2.length).fill(tgt),borderColor:'#5f5cff',borderWidth:1,borderDash:[4,4],pointRadius:0},
+    {label:'Zero',data:Array(sp2.length).fill(0),borderColor:'#4e5a78',borderWidth:1,borderDash:[2,4],pointRadius:0},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:9},color:'#4e5a78',maxTicksLimit:8},grid:{color:'rgba(255,255,255,.04)'}},
+            y:{ticks:{font:{size:9},color:'#4e5a78',callback:v=>'₹'+v.toLocaleString('en-IN')},grid:{color:'rgba(255,255,255,.04)'}}}}});
+}
+
+// ── PORTFOLIO ──
+async function renderPortfolio(){
+  document.getElementById('port-body').innerHTML=`<tr><td colspan="9" style="text-align:center;padding:1rem;color:var(--mu);">Fetching live prices from Yahoo Finance…</td></tr>`;
+  await loadPortfolioData();
+  const avgs={DIXON:11256.52,MAFANG:61.23,MARKSANS:45.08,MOTHERSON:94.26,TMCV:23.99,TMPV:36.5,POLYCAB:9100,ONGC:295.8,BSE:4200,NIFTYBEES:274.65};
+  const qtys={DIXON:161,MAFANG:1743,MARKSANS:120,MOTHERSON:97,TMCV:65,TMPV:65,POLYCAB:1,ONGC:1,BSE:1,NIFTYBEES:200};
+  let tInv=0,tVal=0;
+  const rows=Object.keys(avgs).map(sym=>{
+    const d=portData[sym]||PORT_FB[sym]||{p:0,c:0};
+    const ltp=d.p,avg=avgs[sym],qty=qtys[sym];
+    const inv=avg*qty,val=ltp*qty,pnl=val-inv,ret=pnl/inv*100;
+    tInv+=inv;tVal+=val;
+    return {sym,qty,avg,ltp,inv,val,pnl,ret,chg:d.c||0,live:!!portData[sym]};
+  });
+  const tPnl=tVal-tInv;
+  document.getElementById('port-metrics').innerHTML=`
+    <div class="pm"><div class="pm-l">Invested</div><div class="pm-v">₹${(tInv/1e5).toFixed(2)}L</div></div>
+    <div class="pm"><div class="pm-l">Current value</div><div class="pm-v">₹${(tVal/1e5).toFixed(2)}L</div></div>
+    <div class="pm"><div class="pm-l">Total P&L</div><div class="pm-v up">₹${(tPnl/1e5).toFixed(2)}L</div></div>
+    <div class="pm"><div class="pm-l">Return</div><div class="pm-v up">+${(tPnl/tInv*100).toFixed(1)}%</div></div>`;
+  document.getElementById('port-body').innerHTML=rows.sort((a,b)=>b.val-a.val).map(r=>
+    `<tr>
+      <td style="font-weight:500">${r.sym}<span class="lb ${r.live?'live':'stale'}" style="margin-left:4px;">${r.live?'LIVE':'FB'}</span></td>
+      <td>${r.qty}</td>
+      <td>₹${r.avg.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
+      <td class="${r.chg>=0?'up':'dn'}">₹${r.ltp.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
+      <td>₹${Math.round(r.inv).toLocaleString('en-IN')}</td>
+      <td>₹${Math.round(r.val).toLocaleString('en-IN')}</td>
+      <td class="${r.pnl>=0?'up':'dn'}">₹${Math.round(r.pnl).toLocaleString('en-IN')}</td>
+      <td class="${r.ret>=0?'up':'dn'}">${r.ret>=0?'+':''}${r.ret.toFixed(1)}%</td>
+      <td class="${r.chg>=0?'up':'dn'}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</td>
+    </tr>`).join('');
+}
+
+// ── EXPIRY ──
+function renderExpiry(){
+  const exp=[
+    {n:'Nifty 50',    e:'Tue 26 May',dte:4, note:'Current IC expiry'},
+    {n:'Bank Nifty',  e:'Wed 28 May',dte:6, note:'Watch post 26 May'},
+    {n:'Fin Nifty',   e:'Wed 28 May',dte:6, note:'Moderate liquidity'},
+    {n:'Sensex',      e:'Thu 29 May',dte:7, note:'BSE weekly'},
+    {n:'Nifty Jun',   e:'Tue 9 Jun', dte:18,note:'Next IC target (18 DTE ✓)'},
+    {n:'BankNifty Jun',e:'Tue 24 Jun',dte:33,note:'Monthly — too far'},
+    {n:'FinNifty Jun', e:'Tue 24 Jun',dte:33,note:'Monthly — too far'},
+    {n:'Sensex Jun',   e:'Thu 26 Jun',dte:35,note:'Monthly BSE'},
+  ];
+  function zone(d){return d<=3?{l:'Danger',c:'#f43f5e'}:d<=7?{l:'Caution',c:'#f59e0b'}:d<=25?{l:'Sweet spot',c:'#0ea572'}:{l:'Too early',c:'#4f94f8'};}
+  document.getElementById('exp-grid').innerHTML=exp.map(e=>{
+    const z=zone(e.dte),pct=Math.min(100,(25-e.dte)/25*100);
+    return `<div class="exp-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <div style="font-size:.79rem;font-weight:600;">${e.n}</div>
+        <span class="badge" style="background:${z.c}22;color:${z.c};border:1px solid ${z.c}55;">${z.l}</span>
+      </div>
+      <div style="font-family:var(--mo);font-size:.69rem;color:var(--tx);">${e.e}</div>
+      <div style="font-size:.64rem;color:var(--mu);margin-top:2px;">${e.dte} DTE · ${e.note}</div>
+      <div class="exp-bar"><div class="exp-fill" style="width:${pct}%;background:${z.c}"></div></div>
+    </div>`;}).join('');
+}
+
+// ── JOURNAL ──
+let trades=JSON.parse(localStorage.getItem('ios2_trades')||'[]');
+function save(){localStorage.setItem('ios2_trades',JSON.stringify(trades));}
+function addTrade(){
+  trades.unshift({id:Date.now(),date:document.getElementById('j-date').value,idx:document.getElementById('j-idx').value,strat:document.getElementById('j-strat').value,prem:+document.getElementById('j-prem').value||0,pnl:+document.getElementById('j-pnl2').value||0,exit:document.getElementById('j-exit').value,vix:+document.getElementById('j-vix2').value||0,notes:document.getElementById('j-notes').value});
+  save();renderJournal();
+}
+function delTrade(id){trades=trades.filter(t=>t.id!==id);save();renderJournal();}
+function renderJournal(){
+  const wins=trades.filter(t=>t.pnl>0).length,tot=trades.reduce((s,t)=>s+t.pnl,0),avg=trades.length?Math.round(tot/trades.length):0,best=trades.length?Math.max(...trades.map(t=>t.pnl)):0;
+  document.getElementById('j-stats').innerHTML=`
+    <div class="pm"><div class="pm-l">Trades</div><div class="pm-v">${trades.length}</div></div>
+    <div class="pm"><div class="pm-l">Win rate</div><div class="pm-v ${wins/Math.max(1,trades.length)>=.6?'up':'dn'}">${trades.length?Math.round(wins/trades.length*100):0}%</div></div>
+    <div class="pm"><div class="pm-l">Total P&L</div><div class="pm-v ${tot>=0?'up':'dn'}">₹${tot.toLocaleString('en-IN')}</div></div>
+    <div class="pm"><div class="pm-l">Avg P&L</div><div class="pm-v ${avg>=0?'up':'dn'}">₹${avg.toLocaleString('en-IN')}</div></div>
+    <div class="pm"><div class="pm-l">Best trade</div><div class="pm-v up">₹${best.toLocaleString('en-IN')}</div></div>`;
+  document.getElementById('j-empty').style.display=trades.length?'none':'block';
+  document.getElementById('j-body').innerHTML=trades.map(t=>`<tr>
+    <td>${t.date}</td><td>${t.idx}</td><td>${t.strat}</td>
+    <td>₹${(t.prem||0).toLocaleString('en-IN')}</td>
+    <td class="${t.pnl>=0?'up':'dn'}">₹${(t.pnl||0).toLocaleString('en-IN')}</td>
+    <td class="${t.pnl>=0?'up':'dn'}">${t.prem?Math.round(t.pnl/t.prem*100):'—'}%</td>
+    <td>${t.vix}</td><td style="color:var(--mu)">${t.notes||'—'}</td>
+    <td><span style="cursor:pointer;color:var(--rd)" onclick="delTrade(${t.id})">✕</span></td>
+  </tr>`).join('');
+}
+
+// ── MACRO ──
+function renderMacro(){
+  const macs=[
+    {l:'Brent Crude',k:'brent',  pre:'$', imp:'High oil = inflation = RBI caution = equity headwind'},
+    {l:'Gold',       k:'gold',   pre:'$', imp:'High gold = risk-off, watch FII behaviour'},
+    {l:'S&P 500',    k:'sp500',  pre:'',  imp:'Mild US green = moderate global risk-on'},
+    {l:'Dow Jones',  k:'dow',    pre:'',  imp:'Positive global cue for Indian open'},
+    {l:'Nasdaq',     k:'nasdaq', pre:'',  imp:'Tech risk appetite, affects IT stocks'},
+    {l:'Nikkei',     k:'nikkei', pre:'',  imp:'Asian risk-on, positive for FII flows'},
+    {l:'USD/INR',    k:'usdinr', pre:'₹', imp:'INR weakness = RBI intervention risk'},
+    {l:'India VIX',  k:'vix',   pre:'',  imp:'18–22 = elevated, good for premium selling'},
+  ];
+  document.getElementById('macro-grid').innerHTML=macs.map(m=>{
+    const d=get(m.k),pos=d.c>=0;
+    const fv=m.pre==='$'?'$'+d.p?.toLocaleString('en-US',{maximumFractionDigits:2}):m.pre==='₹'?'₹'+d.p?.toFixed(2):d.p?.toLocaleString('en-IN',{maximumFractionDigits:2});
+    return `<div class="mc">
+      <div class="mc-l">${m.l}${live(m.k)?'<span class="lb live" style="margin-left:3px;">LIVE</span>':''}</div>
+      <div class="mc-v ${pos?'up':'dn'}">${fv||'—'}</div>
+      <div class="mc-c ${pos?'up':'dn'}">${pos?'+':''}${(d.c||0).toFixed(2)}%</div>
+      <div class="mc-i">${m.imp}</div>
+    </div>`;}).join('');
+  document.getElementById('macro-news').innerHTML=[
+    {tc:'bear',tag:'BEARISH',title:"Moody's US AAA→AA1 downgrade",impact:'US yields at 19-yr high. Capital outflows from EMs to US bonds. IT stocks hit hard.',src:'Business Standard'},
+    {tc:'bear',tag:'BEARISH',title:`Brent crude $${get('brent').p?.toFixed(2)||'107'}${live('brent')?' (LIVE)':''}`,impact:'Iran/Hormuz uncertainty = oil elevated. India 85% crude import dependent.',src:'Bloomberg'},
+    {tc:'bull',tag:'BULLISH',title:'DII +₹48,369 Cr MTD',impact:'Every FII sell wave absorbed by DIIs. Nifty holding 23,600+. IC PE side floor strong.',src:'Enrichmoney'},
+    {tc:'warn',tag:'CAUTION',title:'Strong USD + US yields combo',impact:'Both factors = worst case for EMs. Watch DXY > 100 as trigger for more FII selling.',src:'Yahoo Finance'},
+  ].map(n=>`<div class="ncard"><span class="ntag ${n.tc}">${n.tag}</span>
+    <div class="ntitle">${n.title}</div><div class="nimpact">${n.impact}</div>
+    <div class="nsrc">${n.src}</div></div>`).join('');
+}
+
+// ── TABS ──
+function showTab(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('p-'+id).classList.add('on');
+  document.getElementById('t-'+id).classList.add('on');
+  if(id==='portfolio')renderPortfolio();
+  if(id==='strike'){syncStrike();calcStrikes();}
+}
+
+// ── MAIN REFRESH ──
+async function refresh(){
+  await loadMarketData();
+  renderTickers();
+  renderStrip();
+  renderStrategy();
+  renderMacro();
+  // Auto-fill live spot into P&L tracker
+  const nLive=get('nifty');
+  if(nLive.p){
+    document.getElementById('p-spot').value=Math.round(nLive.p);
+    document.getElementById('spot-badge').textContent=`Spot: ${Math.round(nLive.p).toLocaleString('en-IN')} ${live('nifty')?'LIVE':'FB'}`;
+    calcPnl();
+  }
+}
+async function manualRefresh(){
+  const btn=document.querySelector('.btn:not(.primary)');
+  btn.textContent='↻ Fetching…';
+  await refresh();
+  btn.textContent='↻ Refresh';
+}
+
+// ── INIT ──
+document.getElementById('j-date').value=new Date().toISOString().slice(0,10);
+document.getElementById('j-exit').value=new Date().toISOString().slice(0,10);
+renderExpiry();
+renderJournal();
+calcPnl();
+calcStrikes();
+refresh();
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>
